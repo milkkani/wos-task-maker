@@ -626,6 +626,20 @@
           写真アプリで実際の時刻を確認してください。
         </p>
 
+        <label class="ocr-replace-option" for="ocrReplaceExisting">
+          <input
+            id="ocrReplaceExisting"
+            type="checkbox"
+            checked
+          >
+          <span>
+            <strong>前のOCRカードを自動で更新</strong>
+            <small>
+              相手の行軍時間・座標設定はそのまま引き継ぎます
+            </small>
+          </span>
+        </label>
+
         <button
           id="ocrReadButton"
           class="primary-button"
@@ -650,7 +664,7 @@
           type="button"
           hidden
         >
-          確認した時間を集結カードに追加
+          確認した時間でカードを更新
         </button>
 
         <details class="ocr-debug">

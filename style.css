@@ -1884,6 +1884,43 @@ button:focus-visible {
   color-scheme: dark;
 }
 
+.ocr-panel > .ocr-replace-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 14px 0 2px;
+  padding: 12px;
+
+  border: 1px solid rgba(77, 145, 232, 0.38);
+  border-radius: 10px;
+  background: rgba(77, 145, 232, 0.1);
+  cursor: pointer;
+}
+
+.ocr-replace-option input {
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
+
+.ocr-replace-option span {
+  display: grid;
+  gap: 3px;
+}
+
+.ocr-replace-option strong {
+  color: var(--text-main);
+  font-size: 14px;
+}
+
+.ocr-replace-option small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 #ocrReadButton,
 #ocrImportButton {
   width: 100%;

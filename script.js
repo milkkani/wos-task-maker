@@ -4068,6 +4068,9 @@ setInterval(
   const captureInput = get("ocrCaptureTime");
   const readButton = get("ocrReadButton");
   const importButton = get("ocrImportButton");
+  const replaceExistingInput = get(
+    "ocrReplaceExisting"
+  );
   const statusElement = get("ocrStatus");
   const candidatesElement = get("ocrCandidates");
   const rawElement = get("ocrRaw");
@@ -4108,6 +4111,138 @@ setInterval(
   function setImportEnabled(enabled) {
     importButton.hidden = !enabled;
     importButton.disabled = !enabled;
+  }
+
+  function isOcrCard(card) {
+    return Boolean(
+      card.dataset.ocrSource === "true" ||
+      card.dataset.ocrDeadline ||
+      card.dataset.ocrCapturedAt ||
+      card.querySelector(".rally-name-input")
+        ?.value.startsWith("OCR集結")
+    );
+  }
+
+  function getOcrSlot(card, fallbackIndex = 0) {
+    const savedSlot = Number(card.dataset.ocrSlot);
+
+    if (Number.isInteger(savedSlot) && savedSlot > 0) {
+      return savedSlot;
+    }
+
+    const name = card.querySelector(
+      ".rally-name-input"
+    )?.value || "";
+    const match = name.match(/OCR集結\s*(\d+)/);
+
+    return match
+      ? Number(match[1])
+      : fallbackIndex + 1;
+  }
+
+  function isEmptyStarterCard(card) {
+    if (isOcrCard(card)) return false;
+
+    const value = selector =>
+      card.querySelector(selector)?.value || "";
+
+    return (
+      !value(".rally-name-input").trim() &&
+      Number(value(".enemy-march-minutes-input") || 0) === 0 &&
+      Number(value(".enemy-march-seconds-input") || 0) === 0 &&
+      !value(".enemy-coordinate-x").trim() &&
+      !value(".enemy-coordinate-y").trim() &&
+      Number(value(".remaining-minutes-input") || 0) === 0 &&
+      Number(value(".remaining-seconds-input") || 0) === 0
+    );
+  }
+
+  function captureEnemySettings(card) {
+    const value = selector =>
+      card.querySelector(selector)?.value || "";
+
+    return {
+      name: value(".rally-name-input"),
+      enemyMarchMode:
+        card.dataset.enemyMarchMode || "manual",
+      enemyMinutes:
+        value(".enemy-march-minutes-input"),
+      enemySeconds:
+        value(".enemy-march-seconds-input"),
+      enemyCoordinateX:
+        value(".enemy-coordinate-x"),
+      enemyCoordinateY:
+        value(".enemy-coordinate-y"),
+      enemySnowActive: Boolean(
+        card.querySelector(
+          ".enemy-snow-leopard-active"
+        )?.checked
+      ),
+      enemySnowLevel:
+        value(".enemy-snow-leopard-level") || "0"
+    };
+  }
+
+  function applyEnemySettings(card, settings) {
+    if (!settings) return false;
+
+    const setValue = (selector, value) => {
+      const input = card.querySelector(selector);
+      if (input) input.value = value ?? "";
+    };
+
+    if (
+      settings.name &&
+      !settings.name.startsWith("OCR集結")
+    ) {
+      setValue(".rally-name-input", settings.name);
+    }
+
+    card.dataset.enemyMarchMode =
+      settings.enemyMarchMode === "coordinate"
+        ? "coordinate"
+        : "manual";
+
+    setValue(
+      ".enemy-march-minutes-input",
+      settings.enemyMinutes || "0"
+    );
+    setValue(
+      ".enemy-march-seconds-input",
+      settings.enemySeconds || ""
+    );
+    setValue(
+      ".enemy-coordinate-x",
+      settings.enemyCoordinateX || ""
+    );
+    setValue(
+      ".enemy-coordinate-y",
+      settings.enemyCoordinateY || ""
+    );
+
+    const snowActive = card.querySelector(
+      ".enemy-snow-leopard-active"
+    );
+    const snowLevel = card.querySelector(
+      ".enemy-snow-leopard-level"
+    );
+
+    if (snowActive) {
+      snowActive.checked =
+        Boolean(settings.enemySnowActive);
+    }
+
+    if (snowLevel) {
+      snowLevel.value =
+        settings.enemySnowLevel || "0";
+      snowLevel.disabled =
+        !settings.enemySnowActive;
+    }
+
+    updateEnemyMarchModeDisplay(card);
+    updateEnemyCoordinateEstimate(card);
+
+    return true;
   }
 
   function pad(number) {
@@ -4345,6 +4480,19 @@ setInterval(
       data.ocrDeadline = deadline;
     }
 
+    if (card.dataset.ocrSource === "true") {
+      data.ocrSource = true;
+      data.ocrSlot = Number(
+        card.dataset.ocrSlot || 0
+      ) || null;
+      data.ocrCapturedAt = Number(
+        card.dataset.ocrCapturedAt || 0
+      ) || null;
+      data.ocrOriginalSeconds = Number(
+        card.dataset.ocrOriginalSeconds || 0
+      ) || null;
+    }
+
     return data;
   };
 
@@ -4373,6 +4521,25 @@ setInterval(
       Number.isFinite(deadline)
     ) {
       setDeadline(card, deadline);
+    }
+
+    if (savedData?.ocrSource) {
+      card.dataset.ocrSource = "true";
+
+      if (savedData.ocrSlot != null) {
+        card.dataset.ocrSlot =
+          String(savedData.ocrSlot);
+      }
+
+      if (savedData.ocrCapturedAt != null) {
+        card.dataset.ocrCapturedAt =
+          String(savedData.ocrCapturedAt);
+      }
+
+      if (savedData.ocrOriginalSeconds != null) {
+        card.dataset.ocrOriginalSeconds =
+          String(savedData.ocrOriginalSeconds);
+      }
     }
   };
 
@@ -4408,6 +4575,25 @@ setInterval(
             Number.isFinite(deadline)
           ) {
             setDeadline(card, deadline);
+          }
+
+          if (data.ocrSource) {
+            card.dataset.ocrSource = "true";
+
+            if (data.ocrSlot != null) {
+              card.dataset.ocrSlot =
+                String(data.ocrSlot);
+            }
+
+            if (data.ocrCapturedAt != null) {
+              card.dataset.ocrCapturedAt =
+                String(data.ocrCapturedAt);
+            }
+
+            if (data.ocrOriginalSeconds != null) {
+              card.dataset.ocrOriginalSeconds =
+                String(data.ocrOriginalSeconds);
+            }
           }
         });
       }
@@ -5167,8 +5353,38 @@ setInterval(
           );
         }
 
+        const shouldReplace =
+          replaceExistingInput?.checked !== false;
+
+        const existingOcrCards = shouldReplace
+          ? Array.from(
+              list.querySelectorAll(".rally-card")
+            ).filter(isOcrCard)
+          : [];
+
+        const inheritedSettings = new Map(
+          existingOcrCards.map((card, index) => [
+            getOcrSlot(card, index),
+            captureEnemySettings(card)
+          ])
+        );
+
+        const starterCards = shouldReplace
+          ? Array.from(
+              list.querySelectorAll(".rally-card")
+            ).filter(isEmptyStarterCard)
+          : [];
+
+        const newCards = [];
+        let inheritedCount = 0;
+
         for (const item of items) {
           const card = createRallyCard();
+          newCards.push(card);
+
+          card.dataset.ocrSource = "true";
+          card.dataset.ocrSlot =
+            String(item.position);
 
           const nameInput =
             card.querySelector(".rally-name-input");
@@ -5176,6 +5392,15 @@ setInterval(
           if (nameInput) {
             nameInput.value =
               "OCR集結 " + item.position;
+          }
+
+          if (
+            applyEnemySettings(
+              card,
+              inheritedSettings.get(item.position)
+            )
+          ) {
+            inheritedCount++;
           }
 
           const modeButton =
@@ -5268,12 +5493,30 @@ setInterval(
               : "");
         }
 
+        if (shouldReplace) {
+          [...existingOcrCards, ...starterCards]
+            .filter(card => !newCards.includes(card))
+            .forEach(card => card.remove());
+
+          updateRallyCardNumbers();
+          analyzeArrivalGaps();
+        }
+
         saveAllData();
 
         let message =
           items.length +
-          "件のOCR集結を追加しました。" +
+          (shouldReplace
+            ? "件のOCRカードを更新しました。"
+            : "件のOCR集結を追加しました。") +
           "\n撮影時刻とOCR残り時間を固定しました。";
+
+        if (inheritedCount > 0) {
+          message +=
+            "\n相手の行軍設定を" +
+            inheritedCount +
+            "件引き継ぎました。";
+        }
 
         if (expiredCount > 0) {
           message +=
