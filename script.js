@@ -4071,6 +4071,9 @@ setInterval(
   const replaceExistingInput = get(
     "ocrReplaceExisting"
   );
+  const nextScreenshotButton = get(
+    "nextScreenshotButton"
+  );
   const statusElement = get("ocrStatus");
   const candidatesElement = get("ocrCandidates");
   const rawElement = get("ocrRaw");
@@ -4103,6 +4106,7 @@ setInterval(
   let recognized = [];
   let reading = false;
   let importing = false;
+  let automaticFlow = false;
 
   function setStatus(message) {
     statusElement.textContent = message;
@@ -4985,9 +4989,26 @@ setInterval(
 
       setImportEnabled(false);
 
-      setStatus(
-        "撮影時刻を確認してから認識してください。"
-      );
+      if (replaceExistingInput?.checked) {
+        automaticFlow = true;
+        setStatus(
+          "自動で読み取っています…"
+        );
+        readButton.click();
+      } else {
+        automaticFlow = false;
+        setStatus(
+          "撮影時刻を確認してから認識してください。"
+        );
+      }
+    }
+  );
+
+  nextScreenshotButton?.addEventListener(
+    "click",
+    () => {
+      imageInput.value = "";
+      imageInput.click();
     }
   );
 
@@ -5200,7 +5221,19 @@ setInterval(
             successCount +
             "件を認識しました。時間と撮影時刻を確認してください。"
           );
+
+          if (
+            automaticFlow &&
+            replaceExistingInput?.checked
+          ) {
+            setStatus(
+              successCount +
+              "件を認識しました。カードを自動更新しています…"
+            );
+            importButton.click();
+          }
         } else {
+          automaticFlow = false;
           setStatus(
             "自動認識できませんでした。下の欄から手入力できます。"
           );
@@ -5525,12 +5558,23 @@ setInterval(
             "件も計算できます。";
         }
 
+        const wasAutomatic = automaticFlow;
+
         setStatus(
-          message.replace(/\n/g, " ")
+          wasAutomatic
+            ? message.replace(/\n/g, " ") +
+              " 次回は「次のスクショ」を押すだけです。"
+            : message.replace(/\n/g, " ")
         );
 
         setImportEnabled(false);
-        window.alert(message);
+
+        if (!wasAutomatic) {
+          window.alert(message);
+        }
+
+        automaticFlow = false;
+        imageInput.value = "";
 
         list.scrollIntoView({
           behavior: "smooth",
@@ -5539,6 +5583,7 @@ setInterval(
 
       } catch (error) {
         console.error(error);
+        automaticFlow = false;
 
         const message =
           "取り込みエラー：" +

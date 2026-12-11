@@ -633,9 +633,9 @@
             checked
           >
           <span>
-            <strong>前のOCRカードを自動で更新</strong>
+            <strong>画像を選ぶだけでカードを自動更新</strong>
             <small>
-              相手の行軍時間・座標設定はそのまま引き継ぎます
+              読取・旧カード削除・行軍時間と座標の引継ぎまで自動で行います
             </small>
           </span>
         </label>
@@ -645,7 +645,7 @@
           class="primary-button"
           type="button"
         >
-          スクショを認識
+          必要なときだけ再認識
         </button>
 
         <p
@@ -664,7 +664,7 @@
           type="button"
           hidden
         >
-          確認した時間でカードを更新
+          修正した時間でカードを更新
         </button>
 
         <details class="ocr-debug">
@@ -704,6 +704,14 @@
         </div>
 
         <div class="toolbar">
+
+          <button
+            id="nextScreenshotButton"
+            class="primary-button"
+            type="button"
+          >
+            📸 次のスクショ
+          </button>
 
           <button
             id="sortByArrivalButton"
